@@ -28,3 +28,7 @@ A manifest proves file integrity only; it does not prove approval, publication, 
 ## License
 
 No open-source license has been applied to this repository. Public visibility does not grant permission to reuse, modify or redistribute the code.
+
+## Local release gate
+
+`release_check` verifies a supplied artifact digest but never grants publication approval. It reports a candidate state and rejects mismatches. This is an offline integrity check, not a legal or release authorization.
