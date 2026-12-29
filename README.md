@@ -1,0 +1,40 @@
+# RELATION Release & Artifact Manifest Toolkit
+
+A small, offline Python toolkit for validating candidate release records and recording/verifying artifact integrity.
+
+## Capabilities
+
+- Validate a release manifest against a local JSON Schema contract.
+- Build an artifact manifest with SHA-256, size, media type and source provenance.
+- Verify an existing artifact against its manifest.
+- Reject unsafe relative paths, symlinks, path traversal and attempts to mark a candidate as externally published.
+- Run with Python's standard library only.
+
+## Quick start
+
+```bash
+python scripts/validate_release_manifest.py
+python -m unittest discover -s tests -v
+```
+
+Create an artifact manifest from a file under the selected root:
+
+```bash
+python scripts/build_artifact_manifest.py --root . --artifact examples/artifacts/sample.txt --repository example-org/example-product --ref demo-commit --artifact-id sample-artifact-1
+python scripts/verify_artifact_manifest.py --root . --manifest examples/artifacts/sample.txt.manifest.json
+```
+
+A manifest is evidence about a file; it is not evidence of approval, publication, delivery, ownership, or legal rights.
+
+## Distribution boundary
+
+All generated release manifests remain candidates:
+- `release_state` is `candidate`.
+- `approval.status` is `not_requested`.
+- `distribution.external_publication` is `false`.
+
+This toolkit does not upload files, contact channels, publish releases, store credentials, or perform external actions.
+
+## License
+
+No open-source license has been applied to this repository. Public visibility does not grant permission to reuse, modify or redistribute the code.
