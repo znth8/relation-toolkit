@@ -18,3 +18,5 @@ jobs:
         run: python -m compileall -q zenith_engine tests
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Run example task
+        run: python -m zenith_engine.engine --task examples/build-manifest.json
