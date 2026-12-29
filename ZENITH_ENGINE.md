@@ -15,4 +15,4 @@ python -m unittest discover -s tests -v
 Task envelopes are versioned JSON. Outputs are written once under `artifacts/runs/`; duplicate task IDs fail closed. Symlinks and paths outside the workspace are rejected.
 
 ## Boundaries
-No shell execution, network access, remote intake, credentials, cross-repository dispatch, external publication, or paid services. A manifest proves file integrity only, not approval, ownership, delivery, or legal rights. No private ecosystem map is included.
+No shell execution, network access, remote intake, credentials, cross-repository dispatch, external publication, or paid services. A manifest proves file integrity only, not approval, ownership, delivery, or legal rights. This document covers only local execution and excludes private architecture maps and internal routing data.
