@@ -25,4 +25,13 @@ def verify_manifest(inputs,root):
     actual=build_manifest(inputs,root)
     if actual["sha256"]!=expected.lower(): raise ValueError("artifact digest mismatch")
     return {"verified":True,**actual}
-HANDLERS={"build_manifest":build_manifest,"verify_manifest":verify_manifest}
+def release_check(inputs,root):
+    """Check integrity against a supplied digest; never authorize publication."""
+    verified=verify_manifest(inputs,root)
+    return {"integrity_verified":True,"artifact_path":verified["artifact_path"],
+            "sha256":verified["sha256"],"size_bytes":verified["size_bytes"],
+            "release_state":"candidate","publication_allowed":False,
+            "approval_status":"not_requested","external_publication":False,
+            "reason":"Integrity alone does not establish approval or rights."}
+
+HANDLERS={"build_manifest":build_manifest,"verify_manifest":verify_manifest,"release_check":release_check}
