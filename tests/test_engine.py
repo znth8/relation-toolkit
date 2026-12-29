@@ -30,4 +30,17 @@ class EngineTests(unittest.TestCase):
             run_task(task,root)
             with self.assertRaises(FileExistsError): run_task(task,root)
 
+class ReleaseTests(unittest.TestCase):
+    def test_integrity_does_not_authorize_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"sample").write_bytes(b"public synthetic")
+            digest=tasks.build_manifest({"path":"sample"},root)["sha256"]
+            result=tasks.release_check({"path":"sample","sha256":digest},root)
+            self.assertTrue(result["integrity_verified"])
+            self.assertFalse(result["publication_allowed"])
+            self.assertFalse(result["external_publication"])
+            with self.assertRaises(ValueError):
+                tasks.release_check({"path":"sample","sha256":"0"*64},root)
+
 if __name__=="__main__": unittest.main()
