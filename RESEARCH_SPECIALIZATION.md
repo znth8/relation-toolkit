@@ -7,7 +7,7 @@
 - `semantic_relationships`
 - `relation_extraction_and_resolution`
 - `metadata_and_data_lineage`
-- `research_provenance`
+- `knowledge_graph_and_entity_provenance`
 - `citation_and_evidence_graphs`
 
 ## Methods and subject coverage
