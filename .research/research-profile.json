@@ -16,7 +16,7 @@
     "graph_algorithms",
     "semantic_search_and_interoperability",
     "graph_artifact_manifest_and_integrity",
-    "traceability_and_reproducibility"
+    "graph_traceability_and_model_reproducibility"
   ],
   "subject_coverage": [
     "Knowledge graphs, graph models, and graph algorithms",
