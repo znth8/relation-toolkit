@@ -19,9 +19,14 @@ The development branch adds an offline knowledge-graph toolkit for validating en
 ## Quick start
 
 ```bash
-python scripts/validate_release_manifest.py
+python -m relation_toolkit validate examples/research-graph.example.json
+python -m relation_toolkit summary examples/research-graph.example.json
+python -m relation_toolkit path examples/research-graph.example.json N1 N3
+python -m relation_toolkit build examples/research-graph.example.json --output ./graph-package
 python -m unittest discover -s tests -v
 ```
+
+The existing release-manifest utility and the new graph engine address related but distinct tasks: file-release integrity versus knowledge/evidence relationships.
 
 Create an artifact manifest from a file under the selected root:
 
