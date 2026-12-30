@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "repository": "znth8/relation-toolkit",
+  "identity": "specialist_research_repository",
+  "primary_domains": [
+    "knowledge_representation",
+    "knowledge_graphs",
+    "ontology_and_taxonomy_engineering",
+    "semantic_relationships",
+    "relation_extraction_and_resolution",
+    "metadata_and_data_lineage",
+    "research_provenance",
+    "citation_and_evidence_graphs"
+  ],
+  "supporting_methods": [
+    "graph_algorithms",
+    "semantic_search_and_interoperability",
+    "artifact_manifest_and_integrity",
+    "traceability_and_reproducibility"
+  ],
+  "subject_coverage": [
+    "Knowledge graphs, graph models, and graph algorithms",
+    "Ontologies, taxonomies, semantic models, and vocabularies",
+    "Entity resolution, relation extraction, and semantic interoperability",
+    "Metadata, lineage, provenance, citations, and evidence networks",
+    "Artifact manifests, traceability, and integrity records"
+  ],
+  "preferred_artifacts": [
+    "Knowledge-graph datasets and schemas",
+    "Ontology and taxonomy packages",
+    "Provenance and citation/evidence maps",
+    "Metadata and lineage validators",
+    "Artifact manifests and integrity-verification tools"
+  ],
+  "intake_behavior": {
+    "accept_all_requests_into_tracking": true,
+    "reject_for_domain_mismatch": false,
+    "out_of_scope_action": [
+      "route",
+      "split",
+      "refer_to_factory",
+      "queue_with_reason"
+    ],
+    "restricted_action": [
+      "safe_replan",
+      "owner_approval_required",
+      "hold_with_reason"
+    ],
+    "never_silently_drop": true
+  },
+  "ecosystem_archive": "KIT",
+  "status": "routing_profile_candidate_not_yet_connected_to_factory"
+}
