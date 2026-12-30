@@ -36,3 +36,8 @@ Tasks outside its methods should be routed or split, never silently discarded. F
 
 ## Quality bar
 Record the source and meaning of entities and relations, schema/ontology versions, provenance, confidence where applicable, validation rules, data licenses, and limitations. Avoid presenting inferred links as verified facts. Artifact manifests establish file integrity, not approval, ownership, truth, or publication rights.
+
+
+## Specialist boundary — Vault
+
+Relation Toolkit owns the semantic and structural layer: entities, graph models, ontologies, taxonomies, relationships, citations, and knowledge provenance. Vault owns storage systems, data durability, preservation, integrity research, backup, recovery, and restore testing. Relation Toolkit may include file hashes and manifests to bind a graph package to its source artifacts, but it does not own storage architecture or backup/recovery research. A checksum proves byte integrity, not semantic truth or durable preservation.
