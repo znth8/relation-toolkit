@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .engine import build_graph_package, find_path, summarize_graph, validate_graph
+from .engine import MAX_GRAPH_BYTES, build_graph_package, find_path, summarize_graph, validate_graph
 
 
 def main() -> int:
@@ -24,7 +24,10 @@ def main() -> int:
     build.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
-        data = json.loads(args.graph.read_text(encoding="utf-8"))
+        payload = args.graph.read_bytes()
+        if len(payload) > MAX_GRAPH_BYTES:
+            raise ValueError("graph_size_limit")
+        data = json.loads(payload.decode("utf-8"))
         if args.command == "validate":
             result = {"valid": True, "graph_id": validate_graph(data)["graph_id"]}
         elif args.command == "summary":
