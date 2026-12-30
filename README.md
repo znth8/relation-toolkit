@@ -12,6 +12,10 @@ A small, offline Python toolkit for validating candidate release records and rec
 - Reject unsafe relative paths, symlinks, path traversal and attempts to mark a candidate as externally published.
 - Run with Python's standard library only.
 
+## Research engine
+
+The development branch adds an offline knowledge-graph toolkit for validating entities, semantic relations, source references and provenance, then packaging a graph, report and SHA-256 manifest. See [Research Toolkit](RESEARCH_TOOLKIT.md).
+
 ## Quick start
 
 ```bash
@@ -35,7 +39,7 @@ All generated release manifests remain candidates:
 - `approval.status` is `not_requested`.
 - `distribution.external_publication` is `false`.
 
-This toolkit does not upload files, contact channels, publish releases, store credentials, or perform external actions.
+This toolkit does not crawl source websites, prove that a relation is true, upload files, publish releases, store credentials, or perform external actions.
 
 ## License
 
