@@ -1,0 +1,30 @@
+name: Relation Toolkit Research Engine CI
+on:
+  pull_request:
+    paths:
+      - "relation_toolkit/**"
+      - "tests/**"
+      - "examples/**"
+      - ".github/workflows/research-engine-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "relation_toolkit/**"
+      - "tests/**"
+      - "examples/**"
+      - ".github/workflows/research-engine-ci.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate example graph
+        run: python -m relation_toolkit validate examples/research-graph.example.json
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
