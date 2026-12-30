@@ -1,0 +1,38 @@
+# Research Specialization — Relation Toolkit
+
+## Primary research domains
+- `knowledge_representation`
+- `knowledge_graphs`
+- `ontology_and_taxonomy_engineering`
+- `semantic_relationships`
+- `relation_extraction_and_resolution`
+- `metadata_and_data_lineage`
+- `research_provenance`
+- `citation_and_evidence_graphs`
+
+## Methods and subject coverage
+- Knowledge graphs, graph models, and graph algorithms
+- Ontologies, taxonomies, semantic models, and vocabularies
+- Entity resolution, relation extraction, and semantic interoperability
+- Metadata, lineage, provenance, citations, and evidence networks
+- Artifact manifests, traceability, and integrity records
+
+## Specialist mission
+Relation Toolkit specializes in representing, connecting, validating, and tracing knowledge and research artifacts so that evidence, relationships, and provenance remain inspectable.
+
+## Expected research artifacts
+- Knowledge-graph datasets and schemas
+- Ontology and taxonomy packages
+- Provenance and citation/evidence maps
+- Metadata and lineage validators
+- Artifact manifests and integrity-verification tools
+
+## Collaboration and routing
+Relation Toolkit leads work involving knowledge structure and semantic relationships. It supports LABRUN by structuring literature, citations, and evidence; LAB Public by modelling experimental data and entities; Runner by representing build and dependency provenance; Vault by describing data lineage and archival metadata; and ULTRA Local by connecting media assets, annotations, and production metadata.
+
+Questions from any discipline can use Relation Toolkit when they require knowledge graphs, ontologies, semantic normalization, relationship analysis, citation networks, or traceability. It is not the default owner of domain-specific scientific experiments or storage infrastructure.
+
+Tasks outside its methods should be routed or split, never silently discarded. Factory is the intended coordinator.
+
+## Quality bar
+Record the source and meaning of entities and relations, schema/ontology versions, provenance, confidence where applicable, validation rules, data licenses, and limitations. Avoid presenting inferred links as verified facts. Artifact manifests establish file integrity, not approval, ownership, truth, or publication rights.
