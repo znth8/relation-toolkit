@@ -28,3 +28,25 @@ jobs:
         run: python -m relation_toolkit validate examples/research-graph.example.json
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Build completed knowledge graph package
+        run: python -m relation_toolkit build examples/research-graph.example.json --output dist/relation-graph
+      - name: Verify package manifest
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("dist/relation-graph")
+          manifest = json.loads((root / "ARTIFACT_MANIFEST.json").read_text())
+          for entry in manifest["files"]:
+              data = (root / entry["path"]).read_bytes()
+              assert len(data) == entry["bytes"], entry["path"]
+              assert hashlib.sha256(data).hexdigest() == entry["sha256"], entry["path"]
+          print("RELATION_ARTIFACT_OK", len(manifest["files"]))
+          PY
+      - name: Upload completed knowledge graph package
+        uses: actions/upload-artifact@v4
+        with:
+          name: relation-graph-${{ github.sha }}
+          path: dist/relation-graph/
+          if-no-files-found: error
+          retention-days: 7
