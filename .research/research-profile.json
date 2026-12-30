@@ -9,13 +9,13 @@
     "semantic_relationships",
     "relation_extraction_and_resolution",
     "metadata_and_data_lineage",
-    "research_provenance",
+    "knowledge_graph_and_entity_provenance",
     "citation_and_evidence_graphs"
   ],
   "supporting_methods": [
     "graph_algorithms",
     "semantic_search_and_interoperability",
-    "artifact_manifest_and_integrity",
+    "graph_artifact_manifest_and_integrity",
     "traceability_and_reproducibility"
   ],
   "subject_coverage": [
@@ -49,5 +49,26 @@
     "never_silently_drop": true
   },
   "ecosystem_archive": "KIT",
-  "status": "routing_profile_candidate_not_yet_connected_to_factory"
+  "status": "routing_profile_candidate_not_yet_connected_to_factory",
+  "ownership_contract": {
+    "owns": [
+      "knowledge representation, knowledge graphs, graph models and graph algorithms",
+      "ontologies, taxonomies, semantic models and controlled vocabularies",
+      "entity resolution, relation extraction and semantic interoperability",
+      "graph-oriented metadata lineage, entity provenance, citation structures and evidence networks"
+    ],
+    "does_not_own": [
+      "original public-source discovery, literature search and source-quality appraisal",
+      "execution of experiments, statistical analysis or prototype research",
+      "physical or logical storage architecture, digital preservation, backup and disaster recovery",
+      "general file integrity and archival durability as a storage specialty"
+    ],
+    "collaboration_rule": "Relation Toolkit structures supplied entities, assertions and evidence into validated knowledge representations. LABRUN discovers and assesses source literature; Relation Toolkit models relations between the resulting entities and claims. Vault owns data preservation and durable storage."
+  },
+  "shared_capabilities": [
+    "artifact_creation_and_packaging",
+    "sha256_integrity_manifest_generation",
+    "source_and_method_provenance",
+    "reproducible_quality_evidence"
+  ]
 }
