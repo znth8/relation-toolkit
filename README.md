@@ -1,5 +1,7 @@
 # RELATION Release & Artifact Manifest Toolkit
 
+Part of the public research ecosystem. Focus: knowledge graphs, semantic relationships, metadata, provenance, and artifact integrity. Read [Research Specialization](RESEARCH_SPECIALIZATION.md) for details.
+
 A small, offline Python toolkit for validating candidate release records and recording/verifying artifact integrity.
 
 ## Capabilities
