@@ -15,6 +15,12 @@ from typing import Any
 from urllib.parse import urlparse
 
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$")
+MAX_GRAPH_BYTES = 10 * 1024 * 1024
+MAX_SOURCES = 1_000
+MAX_NODES = 10_000
+MAX_EDGES = 20_000
+MAX_FIELD_CHARS = 20_000
+MAX_URL_CHARS = 2_048
 RELATION_TYPES = {
     "supports", "contradicts", "cites", "derived_from", "part_of", "instance_of",
     "related_to", "causes", "measures", "compares_with", "implements",
@@ -26,10 +32,13 @@ class RelationError(ValueError):
     """Invalid graph structure, unresolved evidence, or unsafe output request."""
 
 
-def _required_text(value: Any, field: str) -> str:
+def _required_text(value: Any, field: str, *, max_length: int = MAX_FIELD_CHARS) -> str:
     if not isinstance(value, str) or not value.strip():
         raise RelationError(field + "_required")
-    return value.strip()
+    result = value.strip()
+    if len(result) > max_length:
+        raise RelationError(field + "_too_long")
+    return result
 
 
 def _safe_id(value: Any, field: str) -> str:
@@ -43,14 +52,23 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
     """Validate endpoints and evidence links, then normalize for reproducibility."""
     if not isinstance(graph, dict) or graph.get("schema_version") != "1.0":
         raise RelationError("graph_schema_version_unsupported")
+    try:
+        encoded_size = len(json.dumps(graph, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8"))
+    except (TypeError, ValueError) as exc:
+        raise RelationError("graph_must_be_json_compatible") from exc
+    if encoded_size > MAX_GRAPH_BYTES:
+        raise RelationError("graph_size_limit")
     graph_id = _safe_id(graph.get("graph_id"), "graph_id")
     title = _required_text(graph.get("title"), "title")
     domain = _required_text(graph.get("domain"), "domain")
-    description = str(graph.get("description", "")).strip()
+    description_value = graph.get("description", "")
+    if not isinstance(description_value, str) or len(description_value) > MAX_FIELD_CHARS:
+        raise RelationError("description_must_be_bounded_string")
+    description = description_value.strip()
 
     sources = graph.get("sources")
-    if not isinstance(sources, list):
-        raise RelationError("sources_must_be_list")
+    if not isinstance(sources, list) or len(sources) > MAX_SOURCES:
+        raise RelationError("sources_must_be_list_within_limit")
     source_map: dict[str, dict[str, Any]] = {}
     for index, source in enumerate(sources):
         if not isinstance(source, dict):
@@ -59,10 +77,21 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
         if source_id in source_map:
             raise RelationError("duplicate_source_id")
         source_title = _required_text(source.get("title"), f"source_{source_id}_title")
-        url = _required_text(source.get("url"), f"source_{source_id}_url")
-        parsed = urlparse(url)
-        if parsed.scheme != "https" or not parsed.netloc:
-            raise RelationError(f"source_{source_id}_url_must_be_https")
+        url = _required_text(source.get("url"), f"source_{source_id}_url", max_length=MAX_URL_CHARS)
+        try:
+            parsed = urlparse(url)
+            hostname = parsed.hostname
+            parsed.port  # Force validation of malformed or out-of-range ports.
+        except ValueError as exc:
+            raise RelationError(f"source_{source_id}_url_invalid") from exc
+        if (
+            parsed.scheme != "https"
+            or not hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or any(character.isspace() or ord(character) < 33 for character in url)
+        ):
+            raise RelationError(f"source_{source_id}_url_must_be_https_public")
         accessed_at = _required_text(source.get("accessed_at"), f"source_{source_id}_accessed_at")
         try:
             date.fromisoformat(accessed_at)
@@ -79,8 +108,11 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
 
     nodes = graph.get("nodes")
     edges = graph.get("edges")
-    if not isinstance(nodes, list) or not isinstance(edges, list):
-        raise RelationError("nodes_and_edges_must_be_lists")
+    if (
+        not isinstance(nodes, list) or len(nodes) > MAX_NODES
+        or not isinstance(edges, list) or len(edges) > MAX_EDGES
+    ):
+        raise RelationError("nodes_and_edges_must_be_lists_within_limits")
     node_map: dict[str, dict[str, Any]] = {}
     for index, node in enumerate(nodes):
         if not isinstance(node, dict):
@@ -156,16 +188,23 @@ def find_path(graph: dict[str, Any], start: str, goal: str) -> list[str] | None:
     adjacency: dict[str, list[str]] = defaultdict(list)
     for edge in data["edges"]:
         adjacency[edge["source"]].append(edge["target"])
-    queue = deque([(start, [start])])
-    visited = {start}
+    # Store one predecessor per node instead of copying the full path into
+    # every queue entry. This keeps BFS memory proportional to graph size.
+    previous: dict[str, str | None] = {start: None}
+    queue = deque([start])
     while queue:
-        current, path = queue.popleft()
+        current = queue.popleft()
         if current == goal:
-            return path
+            path = []
+            cursor: str | None = goal
+            while cursor is not None:
+                path.append(cursor)
+                cursor = previous[cursor]
+            return list(reversed(path))
         for neighbor in sorted(adjacency[current]):
-            if neighbor not in visited:
-                visited.add(neighbor)
-                queue.append((neighbor, path + [neighbor]))
+            if neighbor not in previous:
+                previous[neighbor] = current
+                queue.append(neighbor)
     return None
 
 
