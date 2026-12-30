@@ -41,3 +41,8 @@ Record the source and meaning of entities and relations, schema/ontology version
 ## Specialist boundary — Vault
 
 Relation Toolkit owns the semantic and structural layer: entities, graph models, ontologies, taxonomies, relationships, citations, and knowledge provenance. Vault owns storage systems, data durability, preservation, integrity research, backup, recovery, and restore testing. Relation Toolkit may include file hashes and manifests to bind a graph package to its source artifacts, but it does not own storage architecture or backup/recovery research. A checksum proves byte integrity, not semantic truth or durable preservation.
+
+
+## Shared artifact-production rule
+
+Artifact production, packaging, manifest generation, and integrity verification are cross-cutting delivery capabilities—not exclusive research specialties. This repository may produce complete artifacts for work it owns, and other specialist repositories may package their own results. Artifact format alone never changes primary research-domain ownership. External delivery or archival is a separate destination-owned process and is not considered operational until independently verified.
