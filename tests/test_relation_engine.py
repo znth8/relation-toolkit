@@ -62,6 +62,26 @@ class RelationToolkitTests(unittest.TestCase):
         with self.assertRaisesRegex(RelationError, "must_be_https"):
             validate_graph(data)
 
+    def test_source_url_with_embedded_credentials_is_rejected(self):
+        data = graph()
+        data["sources"][0]["url"] = "https://user:secret@example.org/1"
+        with self.assertRaisesRegex(RelationError, "must_be_https_public"):
+            validate_graph(data)
+
+    def test_oversized_label_is_rejected(self):
+        from relation_toolkit.engine import MAX_FIELD_CHARS
+        data = graph()
+        data["nodes"][0]["label"] = "x" * (MAX_FIELD_CHARS + 1)
+        with self.assertRaisesRegex(RelationError, "label_too_long"):
+            validate_graph(data)
+
+    def test_edge_count_limit_is_enforced(self):
+        from relation_toolkit.engine import MAX_EDGES
+        data = graph()
+        data["edges"] = [{}] * (MAX_EDGES + 1)
+        with self.assertRaisesRegex(RelationError, "within_limits"):
+            validate_graph(data)
+
     def test_shortest_directed_path_is_returned(self):
         data = graph()
         data["edges"].append({"id": "E3", "source": "N3", "target": "N2", "relation": "related_to", "source_ids": ["S1"]})
