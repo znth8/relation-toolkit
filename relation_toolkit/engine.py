@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from datetime import date, datetime, timezone
 from hashlib import sha256
+import ipaddress
 import json
 from pathlib import Path
 import re
@@ -21,6 +22,20 @@ MAX_NODES = 10_000
 MAX_EDGES = 20_000
 MAX_FIELD_CHARS = 20_000
 MAX_URL_CHARS = 2_048
+DATA_CLASSIFICATIONS = {"public", "synthetic"}
+ASSERTION_STATUSES = {"source_based", "research_assertion", "inferred", "hypothesis", "unverified"}
+SENSITIVE_KEY = re.compile(r"(?:^|[_-])(api[_-]?key|access[_-]?token|token|secret|password|credential|private[_-]?key|authorization|cookie)(?:$|[_-])", re.I)
+SECRET_PATTERNS = (
+    r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
+    r"\b(?:gh[pousr]_|github_pat_|AIza)[A-Za-z0-9_-]{16,}",
+    r"\bAKIA[0-9A-Z]{16}\b",
+    r"\bBearer\s+\S{16,}",
+    r"(?i)(?:api[_-]?key|access[_-]?token|password)\s*[:=]\s*[^\s]{8,}",
+)
+GRAPH_FIELDS = {"schema_version", "graph_id", "title", "domain", "description", "data_classification", "sources", "nodes", "edges"}
+SOURCE_FIELDS = {"id", "title", "url", "accessed_at", "source_type", "license"}
+NODE_FIELDS = {"id", "type", "label", "properties", "source_ids"}
+EDGE_FIELDS = {"id", "source", "target", "relation", "source_ids", "confidence", "assertion_status"}
 RELATION_TYPES = {
     "supports", "contradicts", "cites", "derived_from", "part_of", "instance_of",
     "related_to", "causes", "measures", "compares_with", "implements",
@@ -48,6 +63,46 @@ def _safe_id(value: Any, field: str) -> str:
     return text
 
 
+def _contains_sensitive(value: Any) -> bool:
+    if isinstance(value, dict):
+        return any(SENSITIVE_KEY.search(str(key)) or _contains_sensitive(child) for key, child in value.items())
+    if isinstance(value, list):
+        return any(_contains_sensitive(child) for child in value)
+    if isinstance(value, str):
+        return any(re.search(pattern, value, re.I) for pattern in SECRET_PATTERNS)
+    return False
+
+
+def _validate_source_url(url: str, source_id: str) -> None:
+    try:
+        parsed = urlparse(url)
+        hostname = parsed.hostname
+        parsed.port
+    except ValueError as exc:
+        raise RelationError(f"source_{source_id}_url_invalid") from exc
+    if parsed.scheme != "https" or not hostname or parsed.username is not None or parsed.password is not None:
+        raise RelationError(f"source_{source_id}_url_must_be_https_public")
+    if any(character.isspace() or ord(character) < 33 for character in url):
+        raise RelationError(f"source_{source_id}_url_invalid")
+    host = hostname.rstrip(".").lower()
+    if host in {"localhost", "metadata.google.internal"} or host.endswith((".localhost", ".local", ".internal", ".test", ".invalid")):
+        raise RelationError(f"source_{source_id}_url_must_be_public_host")
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        address = None
+    if address is not None and not address.is_global:
+        raise RelationError(f"source_{source_id}_url_must_be_public_host")
+
+
+def _validate_source_references(value: Any, source_map: dict[str, Any], field: str, *, required: bool) -> list[str]:
+    if not isinstance(value, list) or (required and not value):
+        raise RelationError(field + "_invalid")
+    if any(not isinstance(item, str) or item not in source_map for item in value):
+        raise RelationError(field + "_invalid")
+    return sorted(set(value))
+
+
 def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
     """Validate endpoints and evidence links, then normalize for reproducibility."""
     if not isinstance(graph, dict) or graph.get("schema_version") != "1.0":
@@ -58,6 +113,15 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
         raise RelationError("graph_must_be_json_compatible") from exc
     if encoded_size > MAX_GRAPH_BYTES:
         raise RelationError("graph_size_limit")
+    if _contains_sensitive(graph):
+        raise RelationError("graph_contains_sensitive_content")
+    if set(graph) - GRAPH_FIELDS:
+        raise RelationError("graph_contains_unknown_fields")
+    if GRAPH_FIELDS - set(graph):
+        raise RelationError("graph_missing_required_fields")
+    classification = graph.get("data_classification")
+    if not isinstance(classification, str) or classification not in DATA_CLASSIFICATIONS:
+        raise RelationError("data_classification_must_be_public_or_synthetic")
     graph_id = _safe_id(graph.get("graph_id"), "graph_id")
     title = _required_text(graph.get("title"), "title")
     domain = _required_text(graph.get("domain"), "domain")
@@ -71,39 +135,34 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
         raise RelationError("sources_must_be_list_within_limit")
     source_map: dict[str, dict[str, Any]] = {}
     for index, source in enumerate(sources):
-        if not isinstance(source, dict):
-            raise RelationError(f"source_{index}_must_be_object")
+        if not isinstance(source, dict) or set(source) - SOURCE_FIELDS:
+            raise RelationError(f"source_{index}_must_be_valid_object")
         source_id = _safe_id(source.get("id"), f"source_{index}_id")
         if source_id in source_map:
             raise RelationError("duplicate_source_id")
         source_title = _required_text(source.get("title"), f"source_{source_id}_title")
         url = _required_text(source.get("url"), f"source_{source_id}_url", max_length=MAX_URL_CHARS)
-        try:
-            parsed = urlparse(url)
-            hostname = parsed.hostname
-            parsed.port  # Force validation of malformed or out-of-range ports.
-        except ValueError as exc:
-            raise RelationError(f"source_{source_id}_url_invalid") from exc
-        if (
-            parsed.scheme != "https"
-            or not hostname
-            or parsed.username is not None
-            or parsed.password is not None
-            or any(character.isspace() or ord(character) < 33 for character in url)
-        ):
-            raise RelationError(f"source_{source_id}_url_must_be_https_public")
+        _validate_source_url(url, source_id)
         accessed_at = _required_text(source.get("accessed_at"), f"source_{source_id}_accessed_at")
         try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", accessed_at):
+                raise ValueError("date_format")
             date.fromisoformat(accessed_at)
         except ValueError as exc:
             raise RelationError(f"source_{source_id}_accessed_at_invalid") from exc
+        source_type = source.get("source_type", "unspecified")
+        license_name = source.get("license", "unspecified")
+        if not isinstance(source_type, str) or len(source_type) > 256:
+            raise RelationError(f"source_{source_id}_source_type_invalid")
+        if not isinstance(license_name, str) or len(license_name) > 512:
+            raise RelationError(f"source_{source_id}_license_invalid")
         source_map[source_id] = {
             "id": source_id,
             "title": source_title,
             "url": url,
             "accessed_at": accessed_at,
-            "source_type": str(source.get("source_type", "unspecified")).strip() or "unspecified",
-            "license": str(source.get("license", "unspecified")).strip() or "unspecified",
+            "source_type": source_type.strip() or "unspecified",
+            "license": license_name.strip() or "unspecified",
         }
 
     nodes = graph.get("nodes")
@@ -115,17 +174,20 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
         raise RelationError("nodes_and_edges_must_be_lists_within_limits")
     node_map: dict[str, dict[str, Any]] = {}
     for index, node in enumerate(nodes):
-        if not isinstance(node, dict):
-            raise RelationError(f"node_{index}_must_be_object")
+        if not isinstance(node, dict) or set(node) - NODE_FIELDS:
+            raise RelationError(f"node_{index}_must_be_valid_object")
         node_id = _safe_id(node.get("id"), f"node_{index}_id")
         if node_id in node_map:
             raise RelationError("duplicate_node_id")
         properties = node.get("properties", {})
         if not isinstance(properties, dict):
             raise RelationError(f"node_{node_id}_properties_must_be_object")
-        evidence = node.get("source_ids", [])
-        if not isinstance(evidence, list) or any(item not in source_map for item in evidence):
-            raise RelationError(f"node_{node_id}_source_reference_invalid")
+        try:
+            if len(json.dumps(properties, ensure_ascii=False, allow_nan=False).encode("utf-8")) > MAX_FIELD_CHARS * 4:
+                raise RelationError(f"node_{node_id}_properties_too_large")
+        except (TypeError, ValueError) as exc:
+            raise RelationError(f"node_{node_id}_properties_invalid") from exc
+        evidence = _validate_source_references(node.get("source_ids", []), source_map, f"node_{node_id}_source_reference", required=False)
         node_map[node_id] = {
             "id": node_id,
             "type": _required_text(node.get("type"), f"node_{node_id}_type"),
@@ -137,8 +199,8 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
     edge_ids: set[str] = set()
     normalized_edges = []
     for index, edge in enumerate(edges):
-        if not isinstance(edge, dict):
-            raise RelationError(f"edge_{index}_must_be_object")
+        if not isinstance(edge, dict) or set(edge) - EDGE_FIELDS:
+            raise RelationError(f"edge_{index}_must_be_valid_object")
         edge_id = _safe_id(edge.get("id"), f"edge_{index}_id")
         if edge_id in edge_ids:
             raise RelationError("duplicate_edge_id")
@@ -151,12 +213,14 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
         if relation not in RELATION_TYPES:
             raise RelationError(f"edge_{edge_id}_relation_unsupported")
         evidence = edge.get("source_ids")
-        if not isinstance(evidence, list) or not evidence or any(item not in source_map for item in evidence):
-            raise RelationError(f"edge_{edge_id}_must_reference_known_sources")
+        evidence = _validate_source_references(evidence, source_map, f"edge_{edge_id}_source_reference", required=True)
         confidence = edge.get("confidence")
         if confidence is not None:
             if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
                 raise RelationError(f"edge_{edge_id}_confidence_out_of_range")
+        assertion_status = edge.get("assertion_status", "research_assertion")
+        if not isinstance(assertion_status, str) or assertion_status not in ASSERTION_STATUSES:
+            raise RelationError(f"edge_{edge_id}_assertion_status_invalid")
         normalized_edges.append({
             "id": edge_id,
             "source": source_node,
@@ -164,7 +228,7 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
             "relation": relation,
             "source_ids": sorted(set(evidence)),
             "confidence": confidence,
-            "assertion_status": str(edge.get("assertion_status", "research_assertion")).strip() or "research_assertion",
+            "assertion_status": assertion_status,
         })
 
     return {
@@ -173,6 +237,7 @@ def validate_graph(graph: dict[str, Any]) -> dict[str, Any]:
         "title": title,
         "domain": domain,
         "description": description,
+        "data_classification": classification,
         "sources": sorted(source_map.values(), key=lambda value: value["id"]),
         "nodes": sorted(node_map.values(), key=lambda value: value["id"]),
         "edges": sorted(normalized_edges, key=lambda value: value["id"]),
@@ -217,6 +282,7 @@ def summarize_graph(graph: dict[str, Any]) -> dict[str, Any]:
         connected.add(edge["target"])
     return {
         "graph_id": data["graph_id"],
+        "data_classification": data["data_classification"],
         "node_count": len(nodes),
         "edge_count": len(data["edges"]),
         "source_count": len(data["sources"]),
@@ -280,6 +346,7 @@ def build_graph_package(graph: dict[str, Any], output_dir: str | Path) -> dict[s
         "schema_version": "1.0",
         "graph_id": data["graph_id"],
         "artifact_type": "research-knowledge-graph",
+        "data_classification": data["data_classification"],
         "summary": summarize_graph(data),
         "files": sorted(entries, key=lambda item: item["path"]),
         "created_at": datetime.now(timezone.utc).isoformat(),
