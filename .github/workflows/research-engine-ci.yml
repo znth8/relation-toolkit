@@ -4,6 +4,7 @@ on:
     paths:
       - "relation_toolkit/**"
       - "tests/**"
+      - "capability.json"
       - "examples/**"
       - ".github/workflows/research-engine-ci.yml"
   push:
