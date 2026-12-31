@@ -298,6 +298,7 @@ def render_report(graph: dict[str, Any]) -> str:
         f"# {data['title']}", "",
         f"**Graph ID:** `{data['graph_id']}`  ",
         f"**Domain:** {data['domain']}  ",
+        f"**Classification:** {data['data_classification']}  ",
         f"**Nodes:** {summary['node_count']} · **Relations:** {summary['edge_count']} · **Sources:** {summary['source_count']}", "",
         data["description"], "",
         "## Entities", "",
