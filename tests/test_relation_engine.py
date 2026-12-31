@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 from relation_toolkit.engine import RelationError, build_graph_package, find_path, summarize_graph, validate_graph
+from relation_toolkit.__main__ import _load_graph
 
 
 def graph():
@@ -164,6 +165,31 @@ class RelationToolkitTests(unittest.TestCase):
             target.mkdir()
             with self.assertRaises(FileExistsError):
                 build_graph_package(graph(), target)
+
+
+    def test_duplicate_json_keys_are_rejected_by_cli_loader(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "graph.json"
+            path.write_text('{"schema_version":"1.0","schema_version":"1.0"}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate_graph_json_key"):
+                _load_graph(path)
+
+    def test_symlinked_graph_input_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "target.json"
+            target.write_text("{}", encoding="utf-8")
+            link_path = Path(temp) / "graph.json"
+            link_path.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "graph_file_must_be_regular_file"):
+                _load_graph(link_path)
+
+    def test_oversized_graph_input_is_rejected(self):
+        from relation_toolkit.engine import MAX_GRAPH_BYTES
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "graph.json"
+            path.write_bytes(b" " * (MAX_GRAPH_BYTES + 1))
+            with self.assertRaisesRegex(ValueError, "graph_size_invalid"):
+                _load_graph(path)
 
 
 if __name__ == "__main__":
