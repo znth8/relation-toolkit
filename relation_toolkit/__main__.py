@@ -3,9 +3,35 @@ from __future__ import annotations
 
 import argparse
 import json
+import stat
 from pathlib import Path
 
 from .engine import MAX_GRAPH_BYTES, build_graph_package, find_path, summarize_graph, validate_graph
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate_graph_json_key")
+        result[key] = value
+    return result
+
+
+def _load_graph(path: Path):
+    try:
+        info = path.lstat()
+    except OSError as exc:
+        raise ValueError("graph_file_unavailable") from exc
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        raise ValueError("graph_file_must_be_regular_file")
+    if info.st_size < 1 or info.st_size > MAX_GRAPH_BYTES:
+        raise ValueError("graph_size_invalid")
+    try:
+        with path.open("r", encoding="utf-8") as stream:
+            return json.load(stream, object_pairs_hook=_unique_object)
+    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("graph_json_invalid") from exc
 
 
 def main() -> int:
@@ -24,10 +50,7 @@ def main() -> int:
     build.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
-        payload = args.graph.read_bytes()
-        if len(payload) > MAX_GRAPH_BYTES:
-            raise ValueError("graph_size_limit")
-        data = json.loads(payload.decode("utf-8"))
+        data = _load_graph(args.graph)
         if args.command == "validate":
             result = {"valid": True, "graph_id": validate_graph(data)["graph_id"]}
         elif args.command == "summary":
@@ -37,7 +60,7 @@ def main() -> int:
         else:
             result = build_graph_package(data, args.output)
         print(json.dumps(result, ensure_ascii=False, indent=2))
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         parser.exit(2, f"RELATION_ERROR: {type(exc).__name__}: {exc}\n")
     return 0
 
