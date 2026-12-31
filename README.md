@@ -56,3 +56,8 @@ No open-source license has been applied to this repository. Public visibility do
 ## Local release gate
 
 `release_check` verifies a supplied artifact digest but never grants publication approval. It reports a candidate state and rejects mismatches. This is an offline integrity check, not a legal or release authorization.
+
+
+## Public capability manifest
+
+See [capability.json](capability.json) for declared local capabilities, evidence status, supported input/output classes, and the repository-local execution boundary. External task intake and cross-repository dispatch are not enabled.
