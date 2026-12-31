@@ -1,63 +1,41 @@
-# RELATION Release & Artifact Manifest Toolkit
+# RELATION — Knowledge Graph and Artifact Integrity Toolkit
 
-Part of the public research ecosystem. Focus: knowledge graphs, ontologies, semantic relationships, metadata, provenance, and evidence traceability. Read [Research Specialization](RESEARCH_SPECIALIZATION.md) for details.
+Relation Toolkit is a repository-local Python tool for structuring evidence into bounded research graphs and verifying local artifact integrity. It does not perform source discovery or scientific experiments.
 
-A small, offline Python toolkit for validating candidate release records and recording/verifying artifact integrity.
+## Knowledge-graph CLI
 
-## Local engine
+Requirements: Python 3.11 or newer.
 
-See [ZENITH_ENGINE.md](ZENITH_ENGINE.md). The repository-local task engine supports:
-- `build_manifest`: build a candidate manifest with file size and SHA-256.
-- `verify_manifest`: verify an expected SHA-256 against a local artifact.
-
-Run the sample:
-```bash
-python -m zenith_engine.engine --task examples/build-manifest.json
-python -m unittest discover -s tests -v
-```
-
-Outputs are written once under `artifacts/runs/`. Duplicate task IDs, symlinks, and paths outside the workspace are rejected.
-
-## Knowledge-graph research
-
-Relation Toolkit additionally owns the structured representation of research knowledge: entity records, semantic relations, source references, provenance, and evidence graphs. It does not own the original literature search or scientific experiment; it structures and validates evidence produced by those specialists.
-
-```bash
+~~~bash
 python -m relation_toolkit validate examples/research-graph.example.json
 python -m relation_toolkit summary examples/research-graph.example.json
 python -m relation_toolkit path examples/research-graph.example.json N1 N3
 python -m relation_toolkit build examples/research-graph.example.json --output ./graph-package
 python -m unittest discover -s tests -v
-```
+~~~
 
-The graph validator checks unique IDs, source references, relation endpoints, supported relation types, HTTPS source references, and confidence ranges. The package contains normalized graph data, a readable report, and a SHA-256 manifest. Inferred relations must remain labelled as inferred; a structurally valid graph does not prove that a relation is true.
+Every graph must explicitly declare data classification as public or synthetic. The validator checks bounded graph size, unique IDs, known source references, relation endpoints, supported relations, confidence ranges, assertion labels, public HTTPS source hosts, and sensitive-field/credential patterns. Graph input files are size-limited, regular files only, and duplicate JSON keys or symlink inputs are rejected.
 
-## Artifact manifests and release boundaries
+The package contains normalized graph data, a readable evidence report, a classification-bearing artifact manifest, and SHA-256 digests. Inferred relationships must remain labelled as inferred.
 
-Create an artifact manifest from a file under the selected root:
-```bash
-python scripts/build_artifact_manifest.py --root . --artifact examples/artifacts/sample.txt --repository example-org/example-product --ref demo-commit --artifact-id sample-artifact-1
-python scripts/verify_artifact_manifest.py --root . --manifest examples/artifacts/sample.txt.manifest.json
-```
+## Interpretation and evidence limits
 
-A manifest proves file integrity only; it does not prove approval, publication, delivery, ownership, or legal rights.
+This is an offline structure/provenance tool: source URLs are recorded but never fetched. It does not establish that a source is accurate, that a relation is true, that rights are granted, or that an artifact is approved for release. A confidence value is supplied metadata, not a calibrated probability.
 
-Generated release manifests remain candidates:
-- `release_state` is `candidate`.
-- `approval.status` is `not_requested`.
-- `distribution.external_publication` is `false`.
+## Artifact integrity
 
-This toolkit does not crawl source websites, prove that a relation is factually true, upload files, publish releases, store credentials, or perform external actions.
+The separate repository-local task engine supports bounded build_manifest, verify_manifest, and release_check operations on files under its selected workspace:
 
-## License
+~~~bash
+python -m zenith_engine.engine --task examples/build-manifest.json
+python -m unittest discover -s tests -v
+~~~
 
-No open-source license has been applied to this repository. Public visibility does not grant permission to reuse, modify or redistribute the code.
+Its release check verifies a digest only. Generated release manifests remain candidates, approval remains not requested, and external publication remains false. This local task engine does not provide cross-repository dispatch or archive upload.
 
-## Local release gate
+## Execution and rights boundary
 
-`release_check` verifies a supplied artifact digest but never grants publication approval. It reports a candidate state and rejects mismatches. This is an offline integrity check, not a legal or release authorization.
-
-
-## Public capability manifest
-
-See [capability.json](capability.json) for declared local capabilities, evidence status, supported input/output classes, and the repository-local execution boundary. External task intake and cross-repository dispatch are not enabled.
+- All current operations are local and offline; there is no web crawler, external task intake, or remote dispatch.
+- Inputs are expected to be public or synthetic and must be labelled accordingly.
+- No credentials, private-source access, shared compute, paid services, or external publication are enabled.
+- No open-source license has been applied. Public visibility does not grant permission to reuse, modify, or redistribute the code.
