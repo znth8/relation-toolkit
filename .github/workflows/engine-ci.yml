@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile engine
-        run: python -m compileall -q zenith_engine tests
+        run: python -m compileall -q zenith_engine relation_toolkit tests
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Run example task
