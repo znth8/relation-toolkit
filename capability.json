@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "repository": "znth8/relation-toolkit",
+  "visibility": "public",
+  "mandate": "Validate, normalize, query, and package bounded public or synthetic knowledge graphs with source traceability.",
+  "service_modes": ["native", "universal"],
+  "universal_scope": "Knowledge-graph structure validation, graph queries, provenance-aware packaging, and reproducible graph integrity checks for compatible public/synthetic inputs.",
+  "execution_scope": "repository_local",
+  "external_intake_enabled": false,
+  "dispatch_enabled": false,
+  "capabilities": [
+    {
+      "id": "knowledge_graph.validate",
+      "description": "Validate and normalize a bounded evidence-linked graph with unique nodes, edges, source records, and public HTTPS citations.",
+      "status": "implemented",
+      "service_modes": ["native", "universal"],
+      "accepted_inputs": ["public_or_synthetic_knowledge_graph_json"],
+      "outputs": ["normalized_graph", "validation_errors"],
+      "evidence_required": true,
+      "evidence": ["relation_toolkit/engine.py", "tests/test_relation_engine.py"]
+    },
+    {
+      "id": "knowledge_graph.package",
+      "description": "Build a reproducible research graph package with citation/provenance metadata and an integrity manifest.",
+      "status": "implemented",
+      "service_modes": ["native", "universal"],
+      "accepted_inputs": ["validated_public_knowledge_graph"],
+      "outputs": ["graph_package", "artifact_manifest"],
+      "evidence_required": true,
+      "evidence": ["relation_toolkit/engine.py", "tests/test_relation_engine.py"]
+    }
+  ],
+  "security": {
+    "private_source_access": false,
+    "credentials_required": false,
+    "remote_dispatch": false,
+    "cross_repository_access": false,
+    "shared_compute": false,
+    "paid_compute": false,
+    "external_publication": false
+  },
+  "limitations": [
+    "A structurally valid knowledge graph does not prove that its source claims or asserted relationships are true.",
+    "Only repository-local graph capabilities with direct public-code evidence are declared.",
+    "No arbitrary crawling, external publication, remote task intake, or cross-repository dispatch is enabled."
+  ]
+}

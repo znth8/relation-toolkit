@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "graph_id": "relation-demo-001",
+  "title": "Research Reproducibility Concepts",
+  "domain": "research_methods_and_open_science",
+  "description": "Illustrative graph linking a research data principle to a reproducible workflow practice.",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "FAIR Guiding Principles for scientific data management and stewardship",
+      "url": "https://doi.org/10.1038/sdata.2016.18",
+      "accessed_at": "2026-12-30",
+      "source_type": "paper",
+      "license": "see publisher record"
+    },
+    {
+      "id": "S2",
+      "title": "The Turing Way",
+      "url": "https://book.the-turing-way.org/",
+      "accessed_at": "2026-12-30",
+      "source_type": "documentation",
+      "license": "see project repository"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "N1",
+      "type": "principle",
+      "label": "FAIR data principles",
+      "properties": {
+        "acronym": "FAIR"
+      },
+      "source_ids": [
+        "S1"
+      ]
+    },
+    {
+      "id": "N2",
+      "type": "practice",
+      "label": "Documented research workflow",
+      "properties": {
+        "goal": "reproducibility"
+      },
+      "source_ids": [
+        "S2"
+      ]
+    },
+    {
+      "id": "N3",
+      "type": "concept",
+      "label": "Research data provenance",
+      "properties": {},
+      "source_ids": [
+        "S1",
+        "S2"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "E1",
+      "source": "N1",
+      "target": "N3",
+      "relation": "supports",
+      "source_ids": [
+        "S1"
+      ],
+      "confidence": 0.9,
+      "assertion_status": "source_based"
+    },
+    {
+      "id": "E2",
+      "source": "N2",
+      "target": "N3",
+      "relation": "supports",
+      "source_ids": [
+        "S2"
+      ],
+      "confidence": 0.8,
+      "assertion_status": "source_based"
+    }
+  ]
+}
