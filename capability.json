@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "repository": "znth8/relation-toolkit",
+  "visibility": "public",
+  "mandate": "Validate and package public-source knowledge graphs and local artifact release-integrity records.",
+  "service_modes": [
+    "native",
+    "universal"
+  ],
+  "universal_scope": "Knowledge-graph validation, reproducible evidence packaging, artifact manifests, and local integrity checks for compatible public/synthetic inputs.",
+  "execution_scope": "repository_local",
+  "external_intake_enabled": false,
+  "capabilities": [
+    {
+      "id": "knowledge_graph.validate",
+      "description": "Validate and normalize a bounded evidence-linked graph with unique nodes, edges, source records, and public HTTPS citations.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "public_or_synthetic_knowledge_graph_json"
+      ],
+      "outputs": [
+        "normalized_graph",
+        "validation_errors"
+      ],
+      "execution": [
+        "local_cli",
+        "github_actions"
+      ],
+      "evidence": [
+        "relation_toolkit/engine.py",
+        "tests/test_relation_engine.py"
+      ]
+    },
+    {
+      "id": "knowledge_graph.package",
+      "description": "Build a reproducible research graph package with citation/provenance metadata and integrity manifest.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "validated_public_knowledge_graph"
+      ],
+      "outputs": [
+        "graph_package",
+        "artifact_manifest"
+      ],
+      "execution": [
+        "local_cli",
+        "github_actions"
+      ],
+      "evidence": [
+        "relation_toolkit/engine.py",
+        "tests/test_relation_engine.py"
+      ]
+    },
+    {
+      "id": "artifact.manifest.build",
+      "description": "Create a candidate artifact manifest with file size and SHA-256 for one regular local workspace file.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "local_workspace_file"
+      ],
+      "outputs": [
+        "candidate_manifest"
+      ],
+      "execution": [
+        "local_cli"
+      ],
+      "evidence": [
+        "zenith_engine/tasks.py",
+        "tests/test_engine.py"
+      ]
+    },
+    {
+      "id": "artifact.manifest.verify",
+      "description": "Verify a supplied SHA-256 digest against a regular local artifact.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "local_workspace_file",
+        "expected_sha256"
+      ],
+      "outputs": [
+        "integrity_verification_result"
+      ],
+      "execution": [
+        "local_cli"
+      ],
+      "evidence": [
+        "zenith_engine/tasks.py",
+        "tests/test_engine.py"
+      ]
+    },
+    {
+      "id": "release.candidate.check",
+      "description": "Check artifact integrity while keeping publication approval false and release state as candidate.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "local_workspace_file",
+        "expected_sha256"
+      ],
+      "outputs": [
+        "candidate_release_check"
+      ],
+      "execution": [
+        "local_cli"
+      ],
+      "evidence": [
+        "zenith_engine/tasks.py",
+        "README.md"
+      ]
+    }
+  ],
+  "security": {
+    "private_source_access": false,
+    "credentials_required": false,
+    "remote_dispatch": false,
+    "cross_repository_access": false,
+    "shared_compute": false,
+    "paid_compute": false,
+    "external_publication": false
+  },
+  "limitations": [
+    "A valid knowledge graph or manifest does not prove the truth of its sources, legal rights, owner approval, or publication.",
+    "No arbitrary crawling, external publication, remote task intake, or cross-repository dispatch is enabled."
+  ]
+}
