@@ -4,14 +4,14 @@
   "visibility": "public",
   "mandate": "Validate, normalize, query, and package bounded public or synthetic knowledge graphs with source traceability.",
   "service_modes": ["native", "universal"],
-  "universal_scope": "Knowledge-graph structure validation, graph queries, provenance-aware packaging, and reproducible graph integrity checks for compatible public/synthetic inputs.",
+  "universal_scope": "Offline knowledge-graph structure validation, graph queries, provenance-aware packaging, and integrity manifests for explicitly classified public/synthetic inputs.",
   "execution_scope": "repository_local",
   "external_intake_enabled": false,
   "dispatch_enabled": false,
   "capabilities": [
     {
       "id": "knowledge_graph.validate",
-      "description": "Validate and normalize a bounded evidence-linked graph with unique nodes, edges, source records, and public HTTPS citations.",
+      "description": "Validate a bounded graph with explicit public/synthetic classification, unique nodes/edges/sources, safe public HTTPS source references, valid evidence links, and supported assertion labels.",
       "status": "implemented",
       "service_modes": ["native", "universal"],
       "accepted_inputs": ["public_or_synthetic_knowledge_graph_json"],
@@ -21,7 +21,7 @@
     },
     {
       "id": "knowledge_graph.package",
-      "description": "Build a reproducible research graph package with citation/provenance metadata and an integrity manifest.",
+      "description": "Build a reproducible graph package with evidence report, provenance, classification metadata, and per-file SHA-256 manifest.",
       "status": "implemented",
       "service_modes": ["native", "universal"],
       "accepted_inputs": ["validated_public_knowledge_graph"],
@@ -37,11 +37,12 @@
     "cross_repository_access": false,
     "shared_compute": false,
     "paid_compute": false,
-    "external_publication": false
+    "external_publication": false,
+    "network_access": false
   },
   "limitations": [
-    "A structurally valid knowledge graph does not prove that its source claims or asserted relationships are true.",
-    "Only repository-local graph capabilities with direct public-code evidence are declared.",
+    "HTTPS source URLs are recorded, not fetched; no source crawl or network access is performed.",
+    "A structurally valid graph does not prove source quality or factual truth of asserted relations.",
     "No arbitrary crawling, external publication, remote task intake, or cross-repository dispatch is enabled."
   ]
 }
