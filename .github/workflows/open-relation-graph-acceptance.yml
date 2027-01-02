@@ -1,0 +1,49 @@
+name: OPEN Relation Graph Operational Acceptance
+
+on:
+  push:
+    branches:
+      - open-auto-continue/relation-graph-e2e-20270102
+    paths:
+      - ".github/workflows/open-relation-graph-acceptance.yml"
+      - "scripts/open-relation-graph-acceptance.py"
+      - "relation_toolkit/**"
+      - "examples/research-graph.example.json"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: open-relation-graph-acceptance
+  cancel-in-progress: false
+
+jobs:
+  validate-query-package:
+    name: Relation graph validate query package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Relation Toolkit source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Relation Toolkit regression tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Execute actual CLI graph acceptance and package read-back
+        run: python scripts/open-relation-graph-acceptance.py
+
+      - name: Upload graph package and verified evidence to this workflow run
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: open-relation-graph-operational-acceptance
+          path: dist/open-relation-graph-acceptance/**
+          if-no-files-found: error
+          retention-days: 7
